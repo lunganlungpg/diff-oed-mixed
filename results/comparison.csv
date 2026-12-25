@@ -1,0 +1,4 @@
+treatments,plots,random_mean,gradient,gradient_then_swaps,swaps_same_time,seconds,swap_starts
+12,48,0.2131,0.1952,0.1846,0.1831,2.3,1000
+24,96,0.2152,0.2055,0.195,0.1942,6.4,573
+40,160,0.2157,0.2091,0.1996,0.1995,14.3,286
