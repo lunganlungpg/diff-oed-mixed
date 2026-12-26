@@ -118,3 +118,32 @@ def test_bad_problems_are_refused():
         D.Problem(np.eye(4), np.zeros(4, int), np.array([[2, 2]]))
     with pytest.raises(ValueError):
         D.Problem(M, np.zeros(4, int), np.array([[2, 2]]), np.eye(2))
+
+
+def test_blocks_that_grow_only_some_treatments():
+    """Margins of 0: both searches find the best of all 6^4 layouts."""
+    from itertools import permutations, product
+
+    margins = np.array(
+        [[1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1], [1, 0, 0, 1, 0, 1], [0, 1, 1, 0, 1, 0]]
+    )
+    groups = np.repeat(np.arange(4), 3)
+    V = D.field_covariance(4, 3, 0.7, 0.8, 0.1)
+    prob = D.Problem(D.information_kernel(V, D.indicator(groups)), groups, margins)
+    sets = [np.flatnonzero(m) for m in margins]
+    best = min(
+        D.criterion(D.to_matrix(np.concatenate(d), 6), prob)
+        for d in product(*[list(map(np.array, permutations(s))) for s in sets])
+    )
+    r = D.optimise(prob, starts=8, steps=120)
+    assert r["value"] == pytest.approx(best)
+    assert np.isfinite(r["path"]).all() and np.allclose(r["soft"].sum(2), 1)
+    found = []
+    for seed in range(8):
+        X, path = D.mirror_descent(prob, np.random.default_rng(seed), 60)
+        assert np.isfinite(path).all() and np.allclose(X.sum(1), 1)
+        assert X[:3, 3:].max() < 1e-12  # treatments 3 to 5 stay out of the first block
+        found.append(
+            D.criterion(D.to_matrix(D.swap_descent(D.round_layout(X, prob), prob), 6), prob)
+        )
+    assert min(found) == pytest.approx(best)
