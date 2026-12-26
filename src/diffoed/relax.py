@@ -24,9 +24,10 @@ def sinkhorn(logits, group_matrix, margins, iterations: int = 30):
     """Scale exp(logits) to row sums 1 and column sums `margins[g]` in each group.
 
     group_matrix is the G x n indicator of groups. The last step scales the rows, so
-    row sums are exact and column sums converge geometrically.
+    row sums are exact and column sums converge geometrically. A margin of 0 (the treatment is
+    not grown in this group) becomes a share of 1e-30, so that all logarithms stay finite.
     """
-    log_margin = jnp.log(margins)
+    log_margin = jnp.log(jnp.maximum(margins, 1e-30))
     member = group_matrix.T @ jnp.arange(len(margins))
     member = member.astype(int)
 

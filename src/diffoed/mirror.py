@@ -23,6 +23,7 @@ def balance(X: np.ndarray, prob: Problem, iterations: int = 100) -> np.ndarray:
     for g, m in enumerate(prob.margins):
         idx = prob.groups == g
         Y = X[idx]
+        m = np.maximum(m, 1e-30)  # a treatment that is not grown in this group
         for _ in range(iterations):
             Y = Y * (m / Y.sum(0))
             Y /= Y.sum(1, keepdims=True)
